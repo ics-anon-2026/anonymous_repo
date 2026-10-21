@@ -2,8 +2,9 @@
 # Multi-seed experiment runner for ICS paper revision
 # Usage: bash run_multi_seed.sh
 
-PYTHON="D:/workbuddy工作区/SCI论文发表/.venv/Scripts/python.exe"
-SCRIPT="D:/workbuddy工作区/SCI论文发表/src/direction2/experiments/run_ccs.py"
+# Portable: PYTHON may be overridden by env; script path is resolved relative to this file
+PYTHON="${PYTHON:-python3}"
+SCRIPT="$(cd "$(dirname "$0")" && pwd)/run_ccs.py"
 N_SEEDS=5
 EPOCHS=40
 

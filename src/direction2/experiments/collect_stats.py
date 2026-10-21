@@ -2,10 +2,12 @@
 """Collect multi-seed experiment results and compute mean ± std."""
 import os
 import glob
+from pathlib import Path
 import numpy as np
 from collections import defaultdict
 
-results_dir = r"D:\workbuddy工作区\SCI论文发表\results\direction2"
+# Repository-relative: <repo>/results/direction2 (created by the experiment entry points)
+results_dir = str(Path(__file__).resolve().parents[3] / "results" / "direction2")
 
 rows = []
 for f in glob.glob(os.path.join(results_dir, "*.csv")):

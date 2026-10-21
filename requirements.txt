@@ -1,0 +1,11 @@
+# Verified on Python 3.12.7 / Windows 11, CPU-only (torch 2.8.0+cpu).
+# The attack implementations additionally rely on `deeprobust`; a thin, self-contained
+# wrapper (src/common/attacks/deeprobust_wrapper.py) is bundled for PRBCD / Metattack.
+torch==2.8.0
+torch_geometric==2.7.0
+deeprobust
+scikit-learn==1.7.1
+numpy==2.3.2
+scipy==1.16.1
+pandas==2.3.1
+matplotlib==3.10.5

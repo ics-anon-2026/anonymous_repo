@@ -4,8 +4,9 @@
 
 set -e
 
-cd /d/workbuddy工作区/SCI论文发表
-PY="d:/Miniconda3/python.exe"
+# Portable: run from anywhere; resolve the repo root from this script's location
+cd "$(dirname "$0")/../.."
+PY="${PYTHON:-python3}"
 BASE="$PY src/direction2/experiments/run_ccs.py --dataset Amazon --model BinaryGAT --epochs 100 --device cpu --use_val_threshold --lr 0.001 --dropout 0.1 --balanced_batch --pos_weight 1.0"
 
 for seed in 0 1 2 3 4; do

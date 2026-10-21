@@ -2,8 +2,12 @@ __pycache__/
 *.pyc
 *.pt
 *.mat
-data/
-results/
+# Only the repository-root data/ and results/ directories hold generated artifacts.
+# NOTE: the un-anchored form "data/" also swallowed src/direction2/data/, which
+# contains the dataset loaders and must stay tracked.
+/data/
+/results/
 *.pdf
 !figures/*.pdf
 .DS_Store
+_push_repo_api.py
