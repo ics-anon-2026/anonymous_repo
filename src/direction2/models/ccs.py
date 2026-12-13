@@ -34,7 +34,7 @@ class CausalCollaborativeSparsification:
     def __init__(self, n_envs=4, topk=100, env_stability_weight=1.0,
                  collab_bonus=0.1, use_stab=True, use_collab=True, device="cpu",
                  seed=None, normalize_scores=True, env_mode="kmeans",
-                 feat_dropout=0.2):
+                 feat_dropout=0.2, cluster_mask=None):
         self.n_envs = n_envs
         self.topk = topk
         self.env_stability_weight = env_stability_weight
@@ -46,6 +46,10 @@ class CausalCollaborativeSparsification:
         self.normalize_scores = normalize_scores
         self.env_mode = env_mode  # "kmeans" or "dropout"
         self.feat_dropout = feat_dropout
+        # Optional bool mask over nodes: fit K-means on masked (e.g., training)
+        # nodes only and assign all remaining nodes to the nearest centroid.
+        # None keeps the original behavior (cluster over all nodes).
+        self.cluster_mask = cluster_mask
 
     def fit_transform(self, data, edge_index_dict=None):
         """对 data 进行稀疏化并返回新 Data 与环境标签。"""
@@ -63,8 +67,22 @@ class CausalCollaborativeSparsification:
 
         环境划分是数据固有属性，固定 random_state=42，不随训练 seed 变化，
         以保证消融实验在相同环境下公平比较。
+
+        若设置了 cluster_mask（泄漏控制消融）：仅用掩码节点（如训练节点）
+        拟合 K-means（均值/方差也只用掩码节点统计），其余节点分配到最近质心，
+        模拟"部署时只见过训练节点"的场景。
         """
         x = data.x.detach().cpu().numpy()
+        if self.cluster_mask is not None:
+            mask = self.cluster_mask.detach().cpu().numpy().astype(bool)
+            mean = x[mask].mean(axis=0, keepdims=True)
+            std = x[mask].std(axis=0, keepdims=True) + 1e-8
+            x = (x - mean) / std
+            kmeans = KMeans(n_clusters=self.n_envs, init="k-means++", n_init=10,
+                            max_iter=300, random_state=42)
+            kmeans.fit(x[mask])
+            labels = kmeans.predict(x)
+            return torch.from_numpy(labels).long().to(self.device)
         # Standardize features for stable clustering
         mean = x.mean(axis=0, keepdims=True)
         std = x.std(axis=0, keepdims=True) + 1e-8

@@ -108,7 +108,8 @@ def main(argv=None):
     parser.add_argument("--model", type=str, default="GCN",
                         choices=["GCN", "GAT", "HAN", "BinaryGCN", "BinaryGAT"])
     parser.add_argument("--method", type=str, default="ccs",
-                        choices=["full", "random", "ccs", "dropedge", "ris", "pcgnn"])
+                        choices=["full", "random", "ccs", "dropedge", "ris", "pcgnn",
+                                 "kces", "graphconsis"])
     parser.add_argument("--dropedge_p", type=float, default=0.5,
                         help="drop edge probability for dropedge method (per epoch)")
     parser.add_argument("--seed", type=int, default=42,
@@ -140,6 +141,9 @@ def main(argv=None):
                         help="pretraining epochs for RIS edge-importance model")
     parser.add_argument("--no_stab", action="store_true",
                         help="ablation: disable cross-environment stability term")
+    parser.add_argument("--cluster_train_only", action="store_true",
+                        help="leakage-control ablation: fit K-means environments on "
+                             "training nodes only; assign other nodes to nearest centroid")
     parser.add_argument("--no_collab", action="store_true",
                         help="ablation: disable collaborative relation bonus")
     parser.add_argument("--no_sim", action="store_true",
@@ -197,13 +201,15 @@ def main(argv=None):
         # Store drop probability for training
         pass
     elif args.method == "ccs":
+        cluster_mask = data.train_mask if args.cluster_train_only else None
         ccs = CausalCollaborativeSparsification(
             n_envs=args.n_envs, topk=args.topk,
             env_stability_weight=args.env_stability_weight, device=args.device,
             collab_bonus=args.collab_bonus,
             use_stab=not args.no_stab,
             use_collab=not args.no_collab,
-            seed=args.seed, env_mode=args.env_mode)
+            seed=args.seed, env_mode=args.env_mode,
+            cluster_mask=cluster_mask)
         edge_index_dict = data.edge_index_dict if hasattr(data, "edge_index_dict") else None
         data, env_labels = ccs.fit_transform(data, edge_index_dict=edge_index_dict)
         data = data.to("cpu")
@@ -224,6 +230,15 @@ def main(argv=None):
             k=args.topk, pos_ratio=args.pcgnn_pos_ratio,
             use_labels=args.pcgnn_use_labels, seed=args.seed)
         data.edge_index = sampler.fit_transform(data, train_mask=data.train_mask)
+        data.edge_index = data.edge_index.contiguous()
+    elif args.method in ("kces", "graphconsis"):
+        from kces import kces_sanitize, graphconsis_sanitize
+        if args.method == "kces":
+            data.edge_index = kces_sanitize(data.edge_index, data.x,
+                                            data.num_nodes, args.topk)
+        else:
+            data.edge_index = graphconsis_sanitize(data.edge_index, data.x,
+                                                   data.num_nodes, args.topk)
         data.edge_index = data.edge_index.contiguous()
     prep_time = time.time() - t_prep
     print(f"After prep edges={data.num_edges//2} (prep {prep_time:.1f}s)")
@@ -282,6 +297,8 @@ def main(argv=None):
             suffix += "_label"
     if args.ood_split:
         suffix += f"_ood{args.ood_domains}"
+    if args.cluster_train_only:
+        suffix += "_trainOnly"
     out_file = out_dir / f"{args.dataset}_{args.model}_{args.method}_k{args.topk}_s{args.seed}{suffix}.csv"
     with open(out_file, "w") as f:
         f.write("dataset,model,method,topk,n_envs,seed,test_acc,test_f1,test_auc,prep_time,train_time\n")

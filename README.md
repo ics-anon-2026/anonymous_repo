@@ -24,11 +24,29 @@ features and structure, it can be composed with any graph model (here: BinaryGAT
     resumes from already-produced CSVs.
   - `experiments/aggregate_attack_results.py` — aggregate all produced CSVs into the
     summary table (AUC mean ± std over seeds).
+  - `experiments/run_ccs.py` — run one (dataset, model, sparsification method, seed)
+    combination for clean/OOD/ablation experiments; supports `full`, `random`, `ccs`,
+    `dropedge`, `ris`, `pcgnn`, `kces`, `graphconsis`, plus `--cluster_train_only`
+    (inductive deployment variant) and `--no_stab` / `--no_collab` ablation flags.
+  - `experiments/run_multi_seed.sh` — reproduce the main clean-graph table.
+  - `experiments/e1_train_only_batch.py` — inductive (training-only clustering) variant
+    of the main table (Section 4.1.1 of the revised manuscript).
+  - `experiments/e2_multiarch.py` — multi-architecture validation on GCN and GAT backbones,
+    clean and under DICE/PRBCD attacks (new Section 5.7, Tables 7–8).
+  - `experiments/e2_amazon_gcn_extra_seeds.py` — extra seeds (5–9) for the two Amazon+GCN
+    clean cells to stabilize means under occasional training collapse.
+  - `experiments/e3b_adaptive_attack.py` — adaptive (defense-aware) attack evaluation:
+    feature-cloned injected edges, with an optional forged multi-relation variant.
+  - `experiments/analyze_attack_retention.py` — audit of each defense's retention rate of
+    injected adversarial edges and of the deleted/added edge label composition per attack
+    (replays deterministic attacks; caches perturbed graphs under `results/attack_cache/`).
+  - `experiments/e5_missing_baselines.py` — completes the missing baseline cells
+    (KCES / GraphConsis / PC-GNN on Elliptic and on the OOD split).
 - `src/common/attacks/` — unified attack dispatcher `connect.py` and the implementations of
   CAMOUFLAGE, PRBCD, Metattack, and a BinarizedAttack-style structural perturbation, plus
   `resource_limiter.py` (CPU/memory guard). `connect.py` imports `deeprobust_wrapper` from
   this same folder.
-- `paper/paper_discover.tex` — LaTeX source of the submitted manuscript.
+- `paper/paper_discover.tex` — LaTeX source of the revised manuscript (Springer sn-jnl template; `paper/sn-jnl.cls` is the class file).
 - `RESULTS.md` — the aggregated 198-run attack benchmark (AUC mean ± std across seeds).
 
 ## Dependencies
